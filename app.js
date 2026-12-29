@@ -470,10 +470,12 @@
     }
     m.delayedWbs.forEach((w) => {
       const ratio = w.plannedQty > 0 ? (w.approvedQty / w.plannedQty) * 100 : 100;
+      const qReal = w.unit === 'gl' ? fmtNum(w.approvedQty, 2) : fmtInt(w.approvedQty);
+      const qPlan = w.unit === 'gl' ? fmtNum(w.plannedQty, 2) : fmtInt(w.plannedQty);
       alerts.push({
         type: 'crit',
         title: `Partida ${w.id} atrasada (${fmtNum(ratio, 0)} % de lo planificado)`,
-        desc: `${w.name} — Ejecutado ${fmtInt(w.approvedQty)} vs. Plan ${fmtInt(w.plannedQty)} ${w.unit}.`
+        desc: `${w.name} — Ejecutado ${qReal} vs. Plan ${qPlan} ${w.unit}.`
       });
     });
     if (m.criticalStock > 0 && roleCfg.canSeeCosts) {
@@ -1312,4 +1314,9 @@
 
   bindEvents();
   renderAll();
+  window.addEventListener('load', () => {
+    if (state.activeView === 'dashboard' && typeof Chart !== 'undefined' && !sCurveChart) {
+      renderAll();
+    }
+  });
 })();
