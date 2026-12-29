@@ -888,6 +888,11 @@ tbody tr:hover { background: #F1F5F9; }
     color: #FFFFFF;
     font-weight: 700;
   }
+  .toast {
+    bottom: 74px;
+    right: 12px;
+    left: 12px;
+  }
 }
 
 /* Print Style (Formal EDP / Executive Report) */
