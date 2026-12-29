@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 460" width="512" height="512">
+  <defs>
+    <linearGradient id="gGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0D7B0"/><stop offset="100%" stop-color="#A68A64"/>
+    </linearGradient>
+    <linearGradient id="gShield" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#243B53"/><stop offset="100%" stop-color="#152435"/>
+    </linearGradient>
+    <linearGradient id="gSlate" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4A6D8E"/><stop offset="100%" stop-color="#2D4863"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(4, 4)">
+    <path d="M 10 6 H 402 V 234 C 402 340, 310 410, 206 446 C 102 410, 10 340, 10 234 Z" fill="url(#gShield)" stroke="#C8A878" stroke-width="8"/>
+    <path d="M 30 26 H 382 V 230 C 382 324, 300 388, 206 420 C 112 388, 30 324, 30 230 Z" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="3"/>
+    <path d="M 156 54 L 80 108 L 66 168 L 138 116 Z" fill="url(#gGold)"/>
+    <path d="M 136 130 L 62 184 L 54 244 L 124 192 Z" fill="#B5966B"/>
+    <path d="M 120 206 L 52 258 L 68 308 L 124 266 Z" fill="#8C6D46"/>
+    <path d="M 162 64 L 124 266 L 142 360 L 206 388 L 188 244 L 214 140 Z" fill="url(#gSlate)"/>
+    <path d="M 178 48 L 238 36 L 236 78 L 350 144 L 322 200 L 242 174 C 210 190, 208 228, 234 266 L 308 344 C 278 366, 242 382, 206 394 L 172 268 C 158 196, 182 132, 236 106 L 178 74 Z" fill="#F6F8FA"/>
+    <polygon points="252,106 306,134 292,148 244,120" fill="#162536"/>
+    <polygon points="258,113 274,121 268,127 254,119" fill="#ECCFA5"/>
+  </g>
+</svg>
