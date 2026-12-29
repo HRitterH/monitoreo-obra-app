@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#243B53" />
+  <title>RITTER Obra — Sistema de Monitoreo de Obra (Demo Interactiva)</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <!-- Franja superior Demo & Simulador de Red -->
+  <div class="demo-banner no-print">
+    <div class="demo-banner-left">
+      <span class="demo-pill">Muestra Interactiva · Pilar 14</span>
+      <span>Datos demostrativos de prueba · Cambia de <strong>Obra/Marca</strong> o <strong>Rol</strong> para probar el flujo completo.</span>
+    </div>
+    <div class="demo-controls">
+      <button id="btnNetToggle" class="net-pill online" title="Simular pérdida de señal en faena (Offline-First)">
+        <span class="net-dot"></span>
+        <span id="netLabel">En línea · Sync activo</span>
+      </button>
+      <button id="btnSyncOffline" class="btn btn-accent btn-sm" style="display:none;">
+        ↻ Sincronizar cola (<span id="offlineCount">0</span>)
+      </button>
+      <button id="btnResetDemo" class="btn btn-ghost-dark" title="Restaurar datos iniciales de prueba">
+        ↺ Restablecer demo
+      </button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Sidebar / Navegación y Selectores -->
+    <aside class="sidebar no-print">
+      <div class="brand-box">
+        <div id="brandLogoWrap" class="brand-logo"></div>
+        <div>
+          <div id="brandTitle" class="brand-title">RITTER Obra · PMO</div>
+          <div id="brandSub" class="brand-sub">Control de Avance, EVM &amp; EDP</div>
+        </div>
+      </div>
+
+      <div class="switcher-row-mobile">
+        <div class="switcher-group">
+          <label class="switcher-label" for="projectSelector">Obra / Marca</label>
+          <select id="projectSelector">
+            <option value="ritter">RITTER PMO · Parque Solar</option>
+            <option value="hsc">HSC · Hidrosiembra Taludes F2</option>
+          </select>
+        </div>
+
+        <div class="switcher-group">
+          <label class="switcher-label" for="roleSelector">Rol Activo (Multiusuario)</label>
+          <select id="roleSelector">
+            <option value="admin">1. Director PMO / Admin</option>
+            <option value="terreno">2. Terreno / Supervisor</option>
+            <option value="ot">3. Oficina Técnica / Control</option>
+            <option value="mandante">4. Mandante (Solo Lectura)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="roleHint" class="role-hint"></div>
+
+      <nav id="desktopNav" class="nav-menu sidebar-nav-desktop" aria-label="Navegación principal"></nav>
+
+      <div class="sidebar-footer">
+        <button id="btnOpenSummary" class="btn btn-accent" style="width:100%;">
+          📋 Resumen Ejecutivo (Combo Híbrido)
+        </button>
+        <div style="font-size:11px; color:#94A3B8; text-align:center;">
+          PWA Offline-First · GitHub Pages (`HRitterH`)
+        </div>
+      </div>
+    </aside>
+
+    <!-- Área Principal -->
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <div id="projectEyebrow" class="project-eyebrow">CTR-2026-014 · Inversiones Energía Sur SpA</div>
+          <h1 id="pageTitle" class="page-title">Tablero Ejecutivo PMO</h1>
+          <div id="projectMeta" class="project-meta"></div>
+        </div>
+        <div class="topbar-actions no-print">
+          <button id="btnTopSummary" class="btn btn-outline">📋 Resumen WhatsApp</button>
+          <button id="btnPrintView" class="btn btn-primary">🖨️ Imprimir / PDF</button>
+        </div>
+      </header>
+
+      <!-- VISTA 1: DASHBOARD EJECUTIVO / MANDANTE -->
+      <section id="view-dashboard" class="view-section">
+        <div id="kpiGrid" class="kpi-grid"></div>
+
+        <div class="bento-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" id="curveTitle">Curva S — Avance Planificado vs. Real y Proyección</h2>
+                <div class="card-subtitle" id="curveSubtitle">Cálculo dinámico desde partidas aprobadas + Doble Escenario de recuperación</div>
+              </div>
+              <span id="statusBadge" class="badge badge-amber">Atención</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="sCurveCanvas"></canvas>
+              <div id="sCurveSvgFallback" style="display:none; width:100%; height:100%;"></div>
+            </div>
+            <div id="scenarioContainer" class="scenario-grid"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Alertas Tempranas &amp; Gobernanza</h2>
+                <div class="card-subtitle">Detección automática en vivo (desviaciones, pendientes y stock)</div>
+              </div>
+            </div>
+            <div id="alertsList" class="alert-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Avance Físico Consolidado por Frente / Sector</h2>
+              <div class="card-subtitle">Comparativo ponderado: barra = Real Aprobado · marca vertical = Planificado a fecha de corte</div>
+            </div>
+          </div>
+          <div id="frentesList" class="bento-2" style="margin-bottom:0;"></div>
+        </div>
+      </section>
+
+      <!-- VISTA 2: TERRENO (PARTE DIARIO MÓVIL) -->
+      <section id="view-terreno" class="view-section">
+        <div class="bento-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Nuevo Parte Diario de Terreno (30 seg)</h2>
+                <div class="card-subtitle">Registro mobile-first con foto trazable, GPS y cola offline automática</div>
+              </div>
+              <span id="formNetBadge" class="badge badge-green">En línea</span>
+            </div>
+
+            <form id="dailyReportForm" class="form-grid">
+              <div class="form-field">
+                <label for="fDate">Fecha de ejecución</label>
+                <input type="date" id="fDate" required />
+              </div>
+              <div class="form-field">
+                <label for="fFrente">Frente / Sector</label>
+                <select id="fFrente" required></select>
+              </div>
+              <div class="form-field full">
+                <label for="fWbs">Partida WBS / Itemizado</label>
+                <select id="fWbs" required></select>
+                <small id="fWbsHint" style="color:var(--text-muted); font-size:11.5px;"></small>
+              </div>
+              <div class="form-field">
+                <label for="fQty">Cantidad ejecutada hoy (<span id="fUnitLabel">un</span>)</label>
+                <input type="number" id="fQty" step="0.01" min="0.01" placeholder="Ej. 45" required />
+              </div>
+              <div class="form-field">
+                <label for="fPk">Ubicación / PK / Ejes</label>
+                <input type="text" id="fPk" placeholder="Ej. PK 0+800 – PK 0+920" required />
+              </div>
+              <div class="form-field">
+                <label for="fWorkers">Dotación (personas)</label>
+                <input type="number" id="fWorkers" min="1" max="200" value="6" required />
+              </div>
+              <div class="form-field">
+                <label for="fEquipment">Equipos / Maquinaria</label>
+                <input type="text" id="fEquipment" placeholder="Ej. Retroexcavadora + Placa compactadora" />
+              </div>
+              <div class="form-field">
+                <label for="fWeather">Condición climática</label>
+                <select id="fWeather">
+                  <option>Despejado · Normal</option>
+                  <option>Viento moderado</option>
+                  <option>Lluvia leve (afecta rendimiento)</option>
+                  <option>Detención climática</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="fGps">Coordenadas GPS (auto / editable)</label>
+                <input type="text" id="fGps" value="-36.8201, -73.0444" />
+              </div>
+              <div class="form-field full">
+                <label for="fNotes">Observaciones de avance / calidad</label>
+                <textarea id="fNotes" rows="2" placeholder="Detalle breve de lo ejecutado, pruebas o respaldos..."></textarea>
+              </div>
+              <div class="form-field full">
+                <label for="fIncident">Incidencias / Restricciones (opcional)</label>
+                <input type="text" id="fIncident" placeholder="Ej. Sin incidencias / Falta liberación / Falta material" />
+              </div>
+
+              <div class="form-field full">
+                <label>Registro Fotográfico con Marca de Agua Automática (Fecha + PK + GPS)</label>
+                <div class="photo-preview-box">
+                  <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center;">
+                    <label class="btn btn-outline btn-sm" for="fPhoto" style="cursor:pointer;">
+                      📷 Subir / Tomar Foto
+                    </label>
+                    <input type="file" id="fPhoto" accept="image/*" capture="environment" style="display:none;" />
+                    <button type="button" id="btnSimulatePhoto" class="btn btn-accent btn-sm">
+                      ⚡ Simular foto de terreno con sello
+                    </button>
+                  </div>
+                  <div id="photoPreviewWrap" style="margin-top:8px; font-size:12px; color:var(--text-muted);">
+                    Sin fotografía adjunta aún.
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-field full" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;">
+                <button type="submit" class="btn btn-primary" style="flex:1; min-width:200px;">
+                  ✓ Registrar Parte Diario
+                </button>
+                <button type="button" id="btnQuickFill" class="btn btn-outline">
+                  ✨ Autocompletar ejemplo
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Últimos Partes Enviados</h2>
+                <div class="card-subtitle">Trazabilidad de estado: En cola offline → Pendiente OT → Aprobado</div>
+              </div>
+            </div>
+            <div id="terrenoHistoryList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 3: VALIDACIÓN OFICINA TÉCNICA (HUMAN-IN-THE-LOOP) -->
+      <section id="view-validacion" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Bandeja de Validación — Oficina Técnica (Human-in-the-Loop)</h2>
+              <div class="card-subtitle">Ningún parte diario altera la Curva S ni el Estado de Pago hasta ser validado aquí.</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm filter-rep active" data-filter="Pendiente">Pendientes</button>
+              <button class="btn btn-outline btn-sm filter-rep" data-filter="Todos">Todos</button>
+              <button class="btn btn-outline btn-sm filter-rep" data-filter="Aprobado">Aprobados</button>
+            </div>
+          </div>
+          <div id="validationList"></div>
+        </div>
+      </section>
+
+      <!-- VISTA 4: ITEMIZADO, PRESUPUESTO & ESTADO DE PAGO (EDP) -->
+      <section id="view-edp" class="view-section">
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="edpHeaderTitle">Estado de Pago N° 3 — Cuadratura de Itemizado</h2>
+              <div class="card-subtitle">Actualización automática al aprobar partes diarios · Fórmula estándar Chile (Retención 5 % + IVA 19 %)</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;" class="no-print">
+              <button id="btnExportCsv" class="btn btn-outline btn-sm">⬇ Exportar CSV</button>
+              <button id="btnPrintEdp" class="btn btn-primary btn-sm">🖨️ Emitir PDF EDP</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ítem</th>
+                  <th>Partida WBS</th>
+                  <th class="center">Und.</th>
+                  <th class="num">Contrato</th>
+                  <th class="num">P. Unit. (CLP)</th>
+                  <th class="num">EDP Ant.</th>
+                  <th class="num">Período</th>
+                  <th class="num">Acum. Aprob.</th>
+                  <th class="num">% Físico</th>
+                  <th class="num">Monto Período</th>
+                  <th class="num">Acumulado (EV)</th>
+                </tr>
+              </thead>
+              <tbody id="edpTableBody"></tbody>
+            </table>
+          </div>
+          <div id="edpTotalsBox" class="edp-totals"></div>
+        </div>
+      </section>
+
+      <!-- VISTA 5: BODEGA / MATERIALES & QA/QC (HERENCIA MANDRILLA 1.0 + PMO) -->
+      <section id="view-bodega" class="view-section">
+        <div class="bento-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Bodega, Stock Crítico &amp; Alertas de Compra</h2>
+                <div class="card-subtitle">Control directo de insumos críticos en terreno (herencia Mandrilla 1.0)</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Insumo / Material</th>
+                    <th class="num">Stock</th>
+                    <th class="num">Mínimo</th>
+                    <th class="center">Estado</th>
+                    <th class="center no-print">Movimiento</th>
+                  </tr>
+                </thead>
+                <tbody id="inventoryTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Checklist de Calidad QA/QC en Obra</h2>
+                <div class="card-subtitle">Trazabilidad de protocolos antes de aprobar partidas y emitir EDP</div>
+              </div>
+            </div>
+            <div id="qaList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 6: GALERÍA FOTOGRÁFICA TRAZABLE -->
+      <section id="view-galeria" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Registro Fotográfico Trazable por Frente y PK</h2>
+              <div class="card-subtitle">Respaldo visual estampado con fecha, ubicación y GPS (apto para Mandante y 27 bis)</div>
+            </div>
+          </div>
+          <div id="galleryGrid" class="gallery-grid"></div>
+        </div>
+      </section>
+
+      <!-- VISTA 7: ARQUITECTURA & EVOLUCIÓN (PANEL ADMIN) -->
+      <section id="view-admin" class="view-section">
+        <div class="bento-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Matriz de Roles y Seguridad Multiusuario</h2>
+                <div class="card-subtitle">Aislamiento de permisos diseñado para pasar a Supabase RLS</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Rol</th>
+                    <th>Partes Terreno</th>
+                    <th>Aprobar OT</th>
+                    <th>Costos / CPI / EDP</th>
+                    <th>Vista Mandante</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Director PMO / Admin</strong></td><td class="center">✅</td><td class="center">✅</td><td class="center">✅ Total</td><td class="center">✅</td></tr>
+                  <tr><td><strong>Terreno / Supervisor</strong></td><td class="center">✅ Carga + Offline</td><td class="center">❌</td><td class="center">🔒 Oculto</td><td class="center">❌</td></tr>
+                  <tr><td><strong>Oficina Técnica</strong></td><td class="center">👁️ Lectura</td><td class="center">✅ Valida</td><td class="center">✅ EDP + QA</td><td class="center">✅</td></tr>
+                  <tr><td><strong>Mandante / Cliente</strong></td><td class="center">❌</td><td class="center">❌</td><td class="center">🔒 Oculto</td><td class="center">✅ Solo Lectura</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Hoja de Ruta de Mejoras (Post-Muestra)</h2>
+                <div class="card-subtitle">Capacidades listas para conectar en la siguiente fase</div>
+              </div>
+            </div>
+            <div class="alert-list">
+              <div class="alert-item info">
+                <div>
+                  <div class="alert-title">1. Backend Multiusuario Real (Supabase o Google Sheets)</div>
+                  <div class="alert-desc">Conectar login por correo, base PostgreSQL con RLS por empresa/obra y Storage real para fotos de alta resolución.</div>
+                </div>
+              </div>
+              <div class="alert-item info">
+                <div>
+                  <div class="alert-title">2. Carga masiva de Itemizado desde Excel / SIPOAP</div>
+                  <div class="alert-desc">Importar presupuesto Excel (.xlsx/.csv) en 1 clic con distribución semanal automática para Curva S base.</div>
+                </div>
+              </div>
+              <div class="alert-item info">
+                <div>
+                  <div class="alert-title">3. Facturas de Proveedores y Margen Real (Mandrilla 2.0)</div>
+                  <div class="alert-desc">Cruzar facturas SII/gastos por partida contra el EV aprobado para calcular CPI y margen real de caja en vivo.</div>
+                </div>
+              </div>
+              <div class="alert-item info">
+                <div>
+                  <div class="alert-title">4. Alertas Automáticas WhatsApp / Correo</div>
+                  <div class="alert-desc">Envío programado de resumen semanal (viernes 17:00) y alertas de partes faltantes o SPI &lt; 0,90.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Barra de navegación inferior móvil (PWA) -->
+  <nav id="mobileNav" class="mobile-nav no-print" aria-label="Navegación móvil"></nav>
+
+  <!-- Modal Resumen Ejecutivo (Combo Híbrido) -->
+  <div id="summaryModal" class="modal-backdrop no-print">
+    <div class="modal-box">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Resumen Ejecutivo — Combo Híbrido</h2>
+          <div class="card-subtitle">Sincronizado 100 % con los KPIs actuales · Listo para WhatsApp o Correo</div>
+        </div>
+        <button id="btnCloseModal" class="btn btn-outline btn-sm">✕ Cerrar</button>
+      </div>
+      <div id="summaryText" class="summary-pre"></div>
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:14px; flex-wrap:wrap;">
+        <button id="btnCopySummary" class="btn btn-accent">📋 Copiar texto</button>
+        <button id="btnPrintFromModal" class="btn btn-primary">🖨️ Imprimir / PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de notificaciones -->
+  <div id="toast" class="toast"></div>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
