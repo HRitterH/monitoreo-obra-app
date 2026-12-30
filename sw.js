@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ritter-obra-v2';
+﻿const CACHE_NAME = 'ritter-obra-v3';
 const ASSETS = [
   './',
   './index.html',
