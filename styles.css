@@ -940,6 +940,10 @@ tbody tr:hover { background: #F1F5F9; }
 .tbl-input:disabled { background: #F1F5F9; color: var(--text-muted); }
 .tbl-input.num { text-align: right; }
 td.tight { padding: 5px 6px; }
+select.tbl-input { min-width: 170px; white-space: nowrap; }
+td.tight input.tbl-input:not(.num) { min-width: 90px; }
+.step-btn .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; max-width: calc(100% - 32px); vertical-align: middle; }
+.topbar-actions { flex-wrap: nowrap; }
 
 .thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; justify-content: center; }
 .thumb { position: relative; width: 118px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; font-size: 10.5px; }
